@@ -1,0 +1,97 @@
+# ==========================
+# Python
+# ==========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# ==========================
+# IDE / Editor
+# ==========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ==========================
+# Environment / Secrets
+# ==========================
+.env
+*.env.local
+
+# ==========================
+# Models (large files — do NOT commit)
+# ==========================
+onnx_models/*.onnx
+onnx_models/**/*.onnx
+onnx_models/**/*.bin
+models/*.gguf
+models/**/*.gguf
+models/**/*.bin
+models/**/*.safetensors
+*.onnx
+*.gguf
+
+# Keep directory structure
+!onnx_models/.gitkeep
+!models/.gitkeep
+
+# ==========================
+# Temporary / Runtime files
+# ==========================
+tmp/
+*.wav
+*.mp3
+*.flac
+current_surgery_state.json
+logs/
+*.log
+
+# Keep example samples
+!examples/samples/*.wav
+
+# ==========================
+# Node / Frontend
+# ==========================
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.next/
+.pnp.*
+.yarn/
+
+# ==========================
+# Testing / Coverage
+# ==========================
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# ==========================
+# OS files
+# ==========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================
+# Jupyter Notebooks
+# ==========================
+.ipynb_checkpoints/

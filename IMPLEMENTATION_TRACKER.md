@@ -1,0 +1,136 @@
+# OR-Symphony: Implementation Tracker
+
+> **Project**: OR-Symphony — The Predictive Surgical State Engine  
+> **Start Date**: 2026-02-21  
+> **Hardware**: AMD Ryzen 3, 8GB RAM, No GPU  
+> **Status**: 🔄 IN PROGRESS
+
+---
+
+## Overview
+
+Convert live OR audio → structured JSON tracking surgical phase, device states, medications, and predicted next steps using MedASR (ONNX INT8) + MedGemma 4B (GGUF Q3_K_M via llama-cpp-python).
+
+## End-to-End Flow
+
+```
+Microphone
+  │
+  ▼
+[Phase 1] Audio Capture (sounddevice, 7s chunks, 2s overlap)
+  │
+  ▼
+[Phase 2] MedASR (ONNX INT8, ~105MB, CPU) → Raw Transcript
+  │
+  ▼
+[Phase 3] Rolling Buffer (3 min window) + Rule-Based Event Extractor
+  │
+  ▼
+[Phase 4] MedGemma 4B (GGUF Q3_K_M, ~2.1GB, llama-cpp-python) → Structured JSON
+  │
+  ▼
+[Phase 5] FastAPI (/state, /override, /metrics, WebSocket)
+  │
+  ▼
+[Phase 6] React Frontend (Visual OR Digital Twin)
+  │
+  ▼
+[Phase 7] Testing Matrix (Unit → Integration → System)
+  │
+  ▼
+[Phase 8] Logging, Safety, Audit
+  │
+  ▼
+[Phase 9] CI/CD + GitHub Workflow
+```
+
+---
+
+## Phase Status
+
+| Phase | Name | Status | Started | Completed | Notes |
+|-------|------|--------|---------|-----------|-------|
+| 0 | Repo + Environment | 🔄 IN PROGRESS | 2026-02-21 | — | Setting up skeleton |
+| 1 | Audio Capture & Preprocessing | ⬜ NOT STARTED | — | — | |
+| 2 | MedASR Pipeline (ONNX INT8) | ⬜ NOT STARTED | — | — | |
+| 3 | Rolling Memory + Event Extractor | ⬜ NOT STARTED | — | — | |
+| 4 | MedGemma State Engine (GGUF) | ⬜ NOT STARTED | — | — | Lightning AI for benchmark |
+| 5 | API Layer (FastAPI) | ⬜ NOT STARTED | — | — | |
+| 6 | Frontend (React Visual OR) | ⬜ NOT STARTED | — | — | |
+| 7 | Testing Matrix | ⬜ NOT STARTED | — | — | Lightning AI for integration |
+| 8 | Logging, Safety, Audit | ⬜ NOT STARTED | — | — | |
+| 9 | CI/CD + GitHub Workflow | ⬜ NOT STARTED | — | — | |
+
+---
+
+## Hardware Constraints
+
+- **CPU**: AMD Ryzen 3 (supports AVX2)
+- **RAM**: 8GB total (~4.5-5.5GB available for app)
+- **GPU**: None locally
+- **Lightning AI**: Free GPU credits (T4) — used sparingly at Phase 4 benchmark + Phase 7 integration only
+- **OS**: Windows
+
+## RAM Budget
+
+| Component | Estimated RAM |
+|-----------|--------------|
+| OS + background | ~3.0 GB |
+| MedASR ONNX INT8 | ~0.5 GB |
+| MedGemma GGUF Q3_K_M | ~2.5 GB |
+| Python + FastAPI + buffers | ~0.5 GB |
+| **Total** | **~6.5 GB** |
+
+## Key Technical Decisions
+
+1. **MedASR**: Pre-quantized ONNX INT8 from `csukuangfj/sherpa-onnx-medasr-ctc-en-int8-2025-12-25` (~105MB)
+2. **MedGemma**: GGUF Q3_K_M from `unsloth/medgemma-4b-it-GGUF` (~2.1GB) via `llama-cpp-python` (ONNX not feasible for 4B autoregressive LLM)
+3. **Audio**: `sounddevice` (not PyAudio — cleaner Windows install)
+4. **Transformers**: Must install from GitHub (`>= 5.0.0` for MedASR compatibility)
+5. **Architecture**: Sequential processes — MedASR + MedGemma fit together in 8GB RAM
+
+---
+
+## File Tree (updated per phase)
+
+```
+d:\OR-Symphony\
+├── IMPLEMENTATION_TRACKER.md       ← this file
+├── README.md
+├── LICENSE
+├── .gitignore
+├── .env.example
+├── pyproject.toml
+├── requirements.txt
+├── reports/
+│   └── phase0_plan.md
+├── src/
+│   ├── __init__.py
+│   ├── ingest/
+│   │   └── __init__.py
+│   ├── asr/
+│   │   └── __init__.py
+│   ├── state/
+│   │   └── __init__.py
+│   ├── api/
+│   │   └── __init__.py
+│   └── utils/
+│       ├── __init__.py
+│       └── device.py
+├── tests/
+│   └── __init__.py
+├── scripts/
+├── examples/
+│   └── samples/
+├── schemas/
+├── onnx_models/
+├── models/
+└── frontend/
+```
+
+---
+
+## Changelog
+
+### 2026-02-21
+- **Phase 0 started**: Creating repo skeleton, dependencies, and environment setup.
