@@ -52,6 +52,11 @@ models/**/*.safetensors
 !models/.gitkeep
 
 # ==========================
+# Outputs (generated test results)
+# ==========================
+outputs/
+
+# ==========================
 # Temporary / Runtime files
 # ==========================
 tmp/
@@ -61,6 +66,12 @@ tmp/
 current_surgery_state.json
 logs/
 *.log
+
+# ==========================
+# Model cache & download artifacts
+# ==========================
+models/**/.cache/
+*.tmp
 
 # Keep example samples
 !examples/samples/*.wav
