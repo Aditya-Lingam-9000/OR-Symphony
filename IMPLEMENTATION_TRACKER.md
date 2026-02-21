@@ -53,7 +53,7 @@ Microphone
 | 0 | Repo + Environment | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | All deps installed, 15/15 imports pass |
 | 1 | Audio Capture & Preprocessing | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 30/30 tests pass, 4 files created |
 | 2 | MedASR Pipeline (ONNX INT8) | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 38/38 tests pass, sherpa-onnx v1.12.25, model 154MB |
-| 3 | Rolling Memory + Event Extractor | ⬜ NOT STARTED | — | — | |
+| 3 | Rolling Memory + Event Extractor | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 67/67 tests pass, 6 event categories, ~100 regex patterns |
 | 4 | MedGemma State Engine (GGUF) | ⬜ NOT STARTED | — | — | Lightning AI for benchmark |
 | 5 | API Layer (FastAPI) | ⬜ NOT STARTED | — | — | |
 | 6 | Frontend (React Visual OR) | ⬜ NOT STARTED | — | — | |
@@ -104,7 +104,8 @@ d:\OR-Symphony\
 ├── requirements.txt
 ├── reports/
 │   ├── phase0_plan.md
-│   └── phase1_plan.md
+│   ├── phase1_plan.md
+│   └── phase2_plan.md
 ├── src/
 │   ├── __init__.py
 │   ├── ingest/
@@ -116,7 +117,9 @@ d:\OR-Symphony\
 │   │   ├── medasr_pipeline.py
 │   │   └── postprocess.py
 │   ├── state/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── rolling_buffer.py
+│   │   └── event_extractor.py
 │   ├── api/
 │   │   └── __init__.py
 │   └── utils/
@@ -126,9 +129,11 @@ d:\OR-Symphony\
 │   ├── __init__.py
 │   ├── test_audio_ingest.py
 │   └── test_asr.py
+│   └── test_state.py
 ├── scripts/
 │   ├── mic_test.py
-│   └── asr_test.py
+│   ├── asr_test.py
+│   └── buffer_test.py
 ├── examples/
 │   └── samples/
 ├── schemas/
@@ -160,3 +165,9 @@ d:\OR-Symphony\
   - `src/asr/postprocess.py` — Spoken punctuation → real punctuation, whitespace normalization, sentence capitalization.
   - `scripts/asr_test.py` — CLI live-record or WAV-file transcription test.
   - `tests/test_asr.py` — 38 tests: 24 post-processing + 14 model-based (incl. RTF < 1.0 check).
+- **Phase 3 started**: Rolling Memory + Event Extractor.
+- **Phase 3 completed**: 4 source files, 67/67 unit tests pass.
+  - `src/state/rolling_buffer.py` — RollingBuffer with 3-min sliding window, timestamped entries, thread-safe, LLM context builder.
+  - `src/state/event_extractor.py` — EventExtractor with 6 categories (medication, vital_sign, procedure, phase, device, alert), ~100 regex patterns.
+  - `scripts/buffer_test.py` — Simulated surgical transcript stream demonstrating buffer + events.
+  - `tests/test_state.py` — 67 tests: 20 buffer, 31 extractor, 8 general, 4 integration, 4 threading.
