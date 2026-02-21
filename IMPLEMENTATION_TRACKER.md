@@ -50,7 +50,7 @@ Microphone
 
 | Phase | Name | Status | Started | Completed | Notes |
 |-------|------|--------|---------|-----------|-------|
-| 0 | Repo + Environment | 🔄 IN PROGRESS | 2026-02-21 | — | Setting up skeleton |
+| 0 | Repo + Environment | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | All deps installed, 15/15 imports pass |
 | 1 | Audio Capture & Preprocessing | ⬜ NOT STARTED | — | — | |
 | 2 | MedASR Pipeline (ONNX INT8) | ⬜ NOT STARTED | — | — | |
 | 3 | Rolling Memory + Event Extractor | ⬜ NOT STARTED | — | — | |
@@ -134,3 +134,6 @@ d:\OR-Symphony\
 
 ### 2026-02-21
 - **Phase 0 started**: Creating repo skeleton, dependencies, and environment setup.
+- **Phase 0 completed**: 22 files, 15/15 imports pass, git commit `73e3759`.
+  - **Note**: `llama-cpp-python` installed v0.2.26 from pre-built wheel (GCC 6.3 too old for source build). Functional for GGUF inference.
+  - **System**: AMD64 Family 23 Model 24, 4 cores, CPU-only, Python 3.11.9.
