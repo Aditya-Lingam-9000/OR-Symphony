@@ -171,7 +171,7 @@ def format_for_gemma(system: str, user: str) -> str:
     return (
         f"<start_of_turn>user\n"
         f"{system}\n\n{user}<end_of_turn>\n"
-        f"<start_of_turn>model\n"
+        f"<start_of_turn>model"
     )
 
 

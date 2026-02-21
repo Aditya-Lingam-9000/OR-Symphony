@@ -153,6 +153,27 @@ class LLMEngine:
             "n_ctx": self._n_ctx,
         }
 
+    def check_gpu(self) -> Dict[str, Any]:
+        """Check GPU availability and offloading status.
+
+        Returns diagnostic info about GPU support in the current
+        llama-cpp-python build.
+        """
+        info = {"gpu_offload_requested": self._model is not None, "gpu_available": False}
+
+        try:
+            import llama_cpp
+            info["llama_cpp_version"] = getattr(llama_cpp, "__version__", "unknown")
+
+            # Check if GPU offload is supported in this build
+            lib = getattr(llama_cpp, "llama_cpp", None)
+            if lib and hasattr(lib, "llama_supports_gpu_offload"):
+                info["gpu_available"] = bool(lib.llama_supports_gpu_offload())
+        except Exception as e:
+            info["error"] = str(e)
+
+        return info
+
     def generate(
         self,
         prompt: str,
@@ -182,6 +203,107 @@ class LLMEngine:
         else:
             return self._generate_mock(prompt, max_tokens, temp)
 
+    def generate_chat(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 512,
+        temperature: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Generate using chat messages (recommended for real models).
+
+        Uses create_chat_completion for real models which applies the
+        model's built-in chat template automatically. Falls back to
+        keyword-based mock for mock mode.
+
+        Args:
+            system_prompt: System instruction text.
+            user_prompt: User message with transcript/events context.
+            max_tokens: Maximum tokens to generate.
+            temperature: Override default temperature.
+
+        Returns:
+            Dict with keys: text, tokens_generated, latency_s, mode.
+        """
+        temp = temperature if temperature is not None else self._temperature
+
+        if self._mode == "real":
+            return self._generate_chat_real(
+                system_prompt, user_prompt, max_tokens, temp
+            )
+        else:
+            # Mock: combine for keyword scanning
+            combined = f"{system_prompt}\n\n{user_prompt}"
+            return self._generate_mock(combined, max_tokens, temp)
+
+    def _generate_chat_real(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int,
+        temperature: float,
+    ) -> Dict[str, Any]:
+        """Generate via create_chat_completion (applies model's chat template).
+
+        This is the recommended path for real models. It lets llama-cpp-python
+        handle chat formatting, EOS tokens, and turn management instead of
+        manually constructing <start_of_turn> tokens.
+        """
+        t0 = time.time()
+
+        # Gemma 3 / MedGemma: no dedicated system role — merge into user
+        combined_content = f"{system_prompt}\n\n{user_prompt}"
+        messages = [{"role": "user", "content": combined_content}]
+
+        try:
+            result = self._model.create_chat_completion(
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+
+            text = result["choices"][0]["message"]["content"]
+            if text is None:
+                text = ""
+            text = text.strip()
+            tokens = result["usage"].get("completion_tokens", 0)
+
+        except Exception as e:
+            logger.warning(f"create_chat_completion failed: {e}")
+            logger.warning("Falling back to raw create_completion")
+
+            # Fallback: manual Gemma format (no trailing newline)
+            raw_prompt = (
+                f"<start_of_turn>user\n"
+                f"{combined_content}<end_of_turn>\n"
+                f"<start_of_turn>model"
+            )
+            return self._generate_real(raw_prompt, max_tokens, temperature, None)
+
+        latency = time.time() - t0
+
+        self._total_calls += 1
+        self._total_tokens_generated += tokens
+
+        if not text:
+            logger.warning(
+                f"Chat completion returned empty text "
+                f"(tokens={tokens}, latency={latency:.1f}s). "
+                f"Model may need different prompt format."
+            )
+        else:
+            logger.debug(
+                f"Chat generated {tokens} tokens in {latency:.2f}s "
+                f"({tokens / max(latency, 0.001):.1f} tok/s)"
+            )
+
+        return {
+            "text": text,
+            "tokens_generated": tokens,
+            "latency_s": round(latency, 3),
+            "mode": "real",
+        }
+
     def _generate_real(
         self,
         prompt: str,
@@ -189,7 +311,7 @@ class LLMEngine:
         temperature: float,
         stop: Optional[list],
     ) -> Dict[str, Any]:
-        """Generate using the real llama.cpp model."""
+        """Generate using raw prompt (fallback). Prefer generate_chat()."""
         t0 = time.time()
 
         result = self._model(

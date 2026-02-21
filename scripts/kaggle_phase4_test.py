@@ -187,6 +187,7 @@ def run_pipeline(args):
     from src.state.llm_engine import LLMEngine
     from src.state.prompt_templates import (
         build_full_prompt,
+        build_context_prompt,
         parse_llm_response,
         SYSTEM_PROMPT,
     )
@@ -198,7 +199,10 @@ def run_pipeline(args):
 
     def log(text=""):
         """Print and collect output."""
-        print(text)
+        try:
+            print(text)
+        except UnicodeEncodeError:
+            print(text.encode("ascii", errors="replace").decode("ascii"))
         lines.append(text)
 
     # ── Header ──────────────────────────────────────────────
@@ -339,6 +343,41 @@ def run_pipeline(args):
     log("")
 
     # Initialize LLM engine
+    if not args.mock:
+        # GPU diagnostics (before model load)
+        log("  GPU DIAGNOSTICS:")
+        try:
+            import subprocess
+            nv = subprocess.run(
+                ["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
+                 "--format=csv,noheader"],
+                capture_output=True, text=True, timeout=10
+            )
+            if nv.returncode == 0:
+                for gpu_line in nv.stdout.strip().split("\n"):
+                    log(f"    GPU: {gpu_line.strip()}")
+            else:
+                log("    GPU: nvidia-smi not available")
+        except Exception:
+            log("    GPU: nvidia-smi not found")
+
+        try:
+            import llama_cpp
+            log(f"    llama-cpp-python: {getattr(llama_cpp, '__version__', '?')}")
+            lib = getattr(llama_cpp, "llama_cpp", None)
+            if lib and hasattr(lib, "llama_supports_gpu_offload"):
+                gpu_ok = bool(lib.llama_supports_gpu_offload())
+                log(f"    GPU offload support: {gpu_ok}")
+                if not gpu_ok and args.gpu_layers != 0:
+                    log("    WARNING: GPU layers requested but CUDA not available!")
+                    log("    Reinstall with: pip install llama-cpp-python \\")
+                    log("      --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124")
+            else:
+                log("    GPU offload: cannot determine")
+        except ImportError:
+            log("    llama-cpp-python: not installed")
+        log("")
+
     if args.mock:
         llm = LLMEngine(mode="mock")
         log("  Engine: MOCK mode (keyword-based, no real model)")
@@ -376,25 +415,26 @@ def run_pipeline(args):
     log(f"  Engine mode: {llm.mode}")
     log("")
 
-    # Build prompt
-    prompt = build_full_prompt(context, model_format="gemma")
+    # Build prompts
+    user_prompt = build_context_prompt(context)
+    prompt_display = build_full_prompt(context, model_format="gemma")  # for output file
 
     log("  PROMPT SENT TO MODEL:")
     log(thin_sep)
     # Show full prompt in output file
-    for pline in prompt.split("\n"):
+    for pline in prompt_display.split("\n"):
         log(f"  {pline}")
     log(thin_sep)
-    log(f"  Prompt length: {len(prompt)} chars")
+    log(f"  Prompt length: {len(prompt_display)} chars")
     log("")
 
-    # Run inference
+    # Run inference (chat completion for real, keyword scan for mock)
     log("  Running inference...")
     t0 = time.perf_counter()
-    result = llm.generate(
-        prompt,
+    result = llm.generate_chat(
+        system_prompt=SYSTEM_PROMPT,
+        user_prompt=user_prompt,
         max_tokens=1024,
-        stop=["```", "\n\n\n", "<end_of_turn>"],
     )
     inference_time = time.perf_counter() - t0
     log(f"  Inference complete in {inference_time:.3f}s")
@@ -441,10 +481,14 @@ def run_pipeline(args):
 
         # Build prompt from accumulated buffer
         ctx = prog_buffer.get_context_for_llm(max_chars=3000)
-        p = build_full_prompt(ctx, model_format="gemma")
+        u_prompt = build_context_prompt(ctx)
 
         t0 = time.perf_counter()
-        res = llm.generate(p, max_tokens=1024, stop=["```", "\n\n\n", "<end_of_turn>"])
+        res = llm.generate_chat(
+            system_prompt=SYSTEM_PROMPT,
+            user_prompt=u_prompt,
+            max_tokens=1024,
+        )
         elapsed = time.perf_counter() - t0
 
         state = parse_llm_response(res["text"])
@@ -457,22 +501,22 @@ def run_pipeline(args):
         next_step = state.get("predicted_next_step", "")
         vitals = state.get("vitals_status", {})
 
-        log(f"  ┌─ After Chunk {chunk_num} ({elapsed:.3f}s, {res['tokens_generated']} tok)")
-        log(f"  │  Input: \"{text[:70]}{'...' if len(text) > 70 else ''}\"")
-        log(f"  │  Phase: {phase} (confidence: {conf})")
+        log(f"  +-- After Chunk {chunk_num} ({elapsed:.3f}s, {res['tokens_generated']} tok)")
+        log(f"  |  Input: \"{text[:70]}{'...' if len(text) > 70 else ''}\"")
+        log(f"  |  Phase: {phase} (confidence: {conf})")
         if meds:
-            log(f"  │  Meds:  {', '.join(meds)}")
+            log(f"  |  Meds:  {', '.join(meds)}")
         if devices:
-            log(f"  │  Devs:  {', '.join(devices)}")
+            log(f"  |  Devs:  {', '.join(devices)}")
         if risks:
-            log(f"  │  Risks: {', '.join(risks)}")
+            log(f"  |  Risks: {', '.join(risks)}")
         hr = vitals.get("heart_rate")
         bp = vitals.get("blood_pressure")
         spo2 = vitals.get("spo2")
         if hr or bp or spo2:
-            log(f"  │  Vitals: HR={hr}, BP={bp}, SpO2={spo2} [{vitals.get('overall_status', '?')}]")
-        log(f"  │  Next:  {next_step}")
-        log(f"  └{'─' * 76}")
+            log(f"  |  Vitals: HR={hr}, BP={bp}, SpO2={spo2} [{vitals.get('overall_status', '?')}]")
+        log(f"  |  Next:  {next_step}")
+        log(f"  +{'-' * 76}")
         log("")
 
     # ────────────────────────────────────────────────────────

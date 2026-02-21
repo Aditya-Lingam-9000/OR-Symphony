@@ -31,17 +31,45 @@
 # Install core dependencies (skip sounddevice — no mic on Kaggle)
 !pip install -q sherpa-onnx>=1.12.0 numpy>=1.24.0 soundfile>=0.12.1
 
-# Install llama-cpp-python WITH CUDA support for T4 GPU
-# This builds from source with GPU acceleration
-!CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python --no-cache-dir
+# Check CUDA version
+!nvidia-smi
 
-# Verify installation
-!python -c "from llama_cpp import Llama; print('llama-cpp-python OK')"
+# Install llama-cpp-python WITH CUDA support for T4 GPU
+# Option A: Pre-built wheel (fast, ~30s) — TRY THIS FIRST
+!pip install llama-cpp-python \
+    --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124
+
+# If Option A fails (CUDA version mismatch), try cu121:
+# !pip install llama-cpp-python \
+#     --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu121
+
+# Option B: Build from source (~5-8 min, use if pre-built wheels fail)
+# !CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python --no-cache-dir --force-reinstall
+```
+
+```python
+# CRITICAL: Verify GPU support is working
+import llama_cpp
+print(f"llama-cpp-python version: {llama_cpp.__version__}")
+
+lib = getattr(llama_cpp, "llama_cpp", None)
+if lib and hasattr(lib, "llama_supports_gpu_offload"):
+    gpu_ok = lib.llama_supports_gpu_offload()
+    print(f"GPU offload support: {gpu_ok}")
+    if not gpu_ok:
+        print("ERROR: CUDA not available! Try Option B (build from source)")
+else:
+    print("GPU offload: cannot determine (try Option B)")
+```
+
+```python
+# Verify sherpa-onnx
 !python -c "import sherpa_onnx; print('sherpa-onnx OK')"
 ```
 
-> **Note**: Building `llama-cpp-python` with CUDA takes ~5-8 minutes on Kaggle.  
-> This build supports Gemma 3 architecture (which MedGemma 4B uses).
+> **IMPORTANT**: The GPU verification MUST show `GPU offload support: True`.  
+> If it shows `False`, your inference will run on CPU only (very slow, ~100s per call).  
+> Use Option B (build from source) if pre-built wheels don't have CUDA support.
 
 ### Step 3: Download the MedGemma GGUF Model
 
@@ -196,10 +224,12 @@ Then upload `sample_surgery.wav` to Kaggle as a dataset.
 |-------|----------|
 | `llama-cpp-python` build fails | Ensure GPU accelerator is enabled. Try: `!CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python --force-reinstall --no-cache-dir` |
 | `unknown model architecture: 'gemma3'` | Your llama-cpp-python is too old. Rebuild from source (Step 2) |
+| GPU 0%, CPU 400% | CUDA not linked — reinstall with pre-built CUDA wheel: `pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu124` |
+| 1 token generated, empty output | Old issue — fixed. Ensure you have the latest code (`git pull`). Uses `create_chat_completion` now |
 | Out of memory | Reduce `--n-ctx` to 2048, or use Q2_K quantization |
 | MedASR import error | Run Step 4 (model download) first |
 | `No module named 'src'` | Ensure you `%cd OR-Symphony` first (Step 1) |
-| Slow inference | Verify GPU is being used: check for `n_gpu_layers=-1` in output |
+| Slow inference | Verify GPU is being used: check GPU diagnostics in script output |
 
 ---
 

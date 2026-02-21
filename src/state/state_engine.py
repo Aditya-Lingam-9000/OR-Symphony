@@ -34,6 +34,8 @@ from typing import Any, Dict, List, Optional
 from .event_extractor import EventExtractor
 from .llm_engine import LLMEngine
 from .prompt_templates import (
+    SYSTEM_PROMPT,
+    build_context_prompt,
     build_full_prompt,
     parse_llm_response,
     _default_state,
@@ -270,15 +272,15 @@ class StateEngine:
             logger.debug("Skipping inference — empty transcript")
             return
 
-        # Build prompt
-        prompt = build_full_prompt(context, model_format=self._model_format)
+        # Build user prompt from context
+        user_prompt = build_context_prompt(context)
 
-        # Run LLM
+        # Run LLM (chat completion for real, keyword scan for mock)
         try:
-            result = self._llm.generate(
-                prompt,
+            result = self._llm.generate_chat(
+                system_prompt=SYSTEM_PROMPT,
+                user_prompt=user_prompt,
                 max_tokens=512,
-                stop=["```", "\n\n\n", "<end_of_turn>"],
             )
 
             # Parse response
