@@ -14,6 +14,7 @@ numpy>=1.24.0
 # --- MedASR: ONNX inference (CPU) ---
 onnxruntime>=1.16.0
 onnx>=1.14.0
+sherpa-onnx>=1.12.0
 
 # --- Model download ---
 huggingface_hub>=0.20.0

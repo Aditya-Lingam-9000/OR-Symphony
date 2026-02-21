@@ -52,7 +52,7 @@ Microphone
 |-------|------|--------|---------|-----------|-------|
 | 0 | Repo + Environment | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | All deps installed, 15/15 imports pass |
 | 1 | Audio Capture & Preprocessing | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 30/30 tests pass, 4 files created |
-| 2 | MedASR Pipeline (ONNX INT8) | ⬜ NOT STARTED | — | — | |
+| 2 | MedASR Pipeline (ONNX INT8) | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 38/38 tests pass, sherpa-onnx v1.12.25, model 154MB |
 | 3 | Rolling Memory + Event Extractor | ⬜ NOT STARTED | — | — | |
 | 4 | MedGemma State Engine (GGUF) | ⬜ NOT STARTED | — | — | Lightning AI for benchmark |
 | 5 | API Layer (FastAPI) | ⬜ NOT STARTED | — | — | |
@@ -112,7 +112,9 @@ d:\OR-Symphony\
 │   │   ├── mic_stream.py
 │   │   └── audio_preprocess.py
 │   ├── asr/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── medasr_pipeline.py
+│   │   └── postprocess.py
 │   ├── state/
 │   │   └── __init__.py
 │   ├── api/
@@ -122,9 +124,11 @@ d:\OR-Symphony\
 │       └── device.py
 ├── tests/
 │   ├── __init__.py
-│   └── test_audio_ingest.py
+│   ├── test_audio_ingest.py
+│   └── test_asr.py
 ├── scripts/
-│   └── mic_test.py
+│   ├── mic_test.py
+│   └── asr_test.py
 ├── examples/
 │   └── samples/
 ├── schemas/
@@ -148,3 +152,11 @@ d:\OR-Symphony\
   - `src/ingest/audio_preprocess.py` — normalize, resample, silence detection, WAV I/O.
   - `scripts/mic_test.py` — CLI mic recorder with WAV output.
   - `tests/test_audio_ingest.py` — 30 tests covering chunking, overlap, normalization, silence detection, WAV round-trip, conversions.
+- **Phase 2 started**: MedASR Pipeline (ONNX INT8).
+- **Phase 2 completed**: 4 source files, 38/38 unit tests pass.
+  - Installed `sherpa-onnx` v1.12.25 (official runtime for MedASR ONNX).
+  - Downloaded model: `model.int8.onnx` (154MB) + `tokens.txt` to `onnx_models/medasr/`.
+  - `src/asr/medasr_pipeline.py` — MedASRPipeline class using sherpa-onnx OfflineRecognizer.
+  - `src/asr/postprocess.py` — Spoken punctuation → real punctuation, whitespace normalization, sentence capitalization.
+  - `scripts/asr_test.py` — CLI live-record or WAV-file transcription test.
+  - `tests/test_asr.py` — 38 tests: 24 post-processing + 14 model-based (incl. RTF < 1.0 check).
