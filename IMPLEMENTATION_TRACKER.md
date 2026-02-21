@@ -51,7 +51,7 @@ Microphone
 | Phase | Name | Status | Started | Completed | Notes |
 |-------|------|--------|---------|-----------|-------|
 | 0 | Repo + Environment | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | All deps installed, 15/15 imports pass |
-| 1 | Audio Capture & Preprocessing | ⬜ NOT STARTED | — | — | |
+| 1 | Audio Capture & Preprocessing | ✅ COMPLETE | 2026-02-21 | 2026-02-21 | 30/30 tests pass, 4 files created |
 | 2 | MedASR Pipeline (ONNX INT8) | ⬜ NOT STARTED | — | — | |
 | 3 | Rolling Memory + Event Extractor | ⬜ NOT STARTED | — | — | |
 | 4 | MedGemma State Engine (GGUF) | ⬜ NOT STARTED | — | — | Lightning AI for benchmark |
@@ -103,11 +103,14 @@ d:\OR-Symphony\
 ├── pyproject.toml
 ├── requirements.txt
 ├── reports/
-│   └── phase0_plan.md
+│   ├── phase0_plan.md
+│   └── phase1_plan.md
 ├── src/
 │   ├── __init__.py
 │   ├── ingest/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── mic_stream.py
+│   │   └── audio_preprocess.py
 │   ├── asr/
 │   │   └── __init__.py
 │   ├── state/
@@ -118,8 +121,10 @@ d:\OR-Symphony\
 │       ├── __init__.py
 │       └── device.py
 ├── tests/
-│   └── __init__.py
+│   ├── __init__.py
+│   └── test_audio_ingest.py
 ├── scripts/
+│   └── mic_test.py
 ├── examples/
 │   └── samples/
 ├── schemas/
@@ -137,3 +142,9 @@ d:\OR-Symphony\
 - **Phase 0 completed**: 22 files, 15/15 imports pass, git commit `73e3759`.
   - **Note**: `llama-cpp-python` installed v0.2.26 from pre-built wheel (GCC 6.3 too old for source build). Functional for GGUF inference.
   - **System**: AMD64 Family 23 Model 24, 4 cores, CPU-only, Python 3.11.9.
+- **Phase 1 started**: Audio Capture & Preprocessing.
+- **Phase 1 completed**: 4 source files, 30/30 unit tests pass.
+  - `src/ingest/mic_stream.py` — MicrophoneStream with 7s chunks, 2s overlap, callback-based capture.
+  - `src/ingest/audio_preprocess.py` — normalize, resample, silence detection, WAV I/O.
+  - `scripts/mic_test.py` — CLI mic recorder with WAV output.
+  - `tests/test_audio_ingest.py` — 30 tests covering chunking, overlap, normalization, silence detection, WAV round-trip, conversions.
